@@ -1,1 +1,196 @@
-(Get-Content C:\Users\mazid\Desktop\Fintech_Ai\EnglishSpeaking99\app.html -Raw).Replace('http://localhost:8000', 'https://speakpro-ai.onrender.com') | Set-Clipboard
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SpeakPro AI — Global Voice Language Tutor</title>
+  <style>
+    body { font-family: 'Segoe UI', Arial, sans-serif; background: #e2e8f0; margin: 0; display: flex; justify-content: center; }
+    .app { width: 100%; max-width: 500px; background: #fff; height: 100vh; display: flex; flex-direction: column; box-shadow: 0 0 25px rgba(0,0,0,0.15); }
+    .header { background: linear-gradient(135deg, #1e3a8a, #2563eb); color: #fff; padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; }
+    .header h2 { margin: 0; font-size: 18px; }
+    .header small { color: #bfdbfe; font-size: 12px; }
+    .pro-btn { background: #f59e0b; color: #111; border: none; padding: 8px 12px; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 13px; }
+    .toolbar { background: #f8fafc; padding: 8px 12px; border-bottom: 1px solid #cbd5e1; display: flex; gap: 8px; justify-content: space-between; align-items: center; }
+    select { padding: 6px 8px; border-radius: 6px; border: 1px solid #94a3b8; font-weight: 600; font-size: 13px; flex: 1; background: #fff; }
+    .ad { background: #fef3c7; text-align: center; padding: 5px; font-size: 12px; color: #92400e; border-bottom: 1px solid #fde68a; }
+    .chat { flex: 1; padding: 15px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+    .msg { padding: 12px 14px; border-radius: 12px; max-width: 82%; line-height: 1.5; font-size: 15px; }
+    .ai { background: #f1f5f9; align-self: flex-start; border: 1px solid #cbd5e1; color: #0f172a; }
+    .user { background: #2563eb; color: #fff; align-self: flex-end; }
+    .speak-btn { margin-top: 8px; background: #dbeafe; color: #1e40af; border: none; padding: 4px 10px; border-radius: 6px; font-size: 12px; font-weight: bold; cursor: pointer; }
+    .status-bar { text-align: center; font-size: 13px; color: #dc2626; font-weight: bold; padding: 5px; display: none; background: #fef2f2; }
+    .input-box { display: flex; padding: 10px; border-top: 1px solid #cbd5e1; gap: 6px; align-items: center; background: #fff; }
+    input { flex: 1; padding: 10px 14px; border: 1px solid #94a3b8; border-radius: 20px; font-size: 15px; outline: none; }
+    button.mic { background: #ef4444; color: #fff; border: none; width: 42px; height: 42px; border-radius: 50%; font-size: 18px; cursor: pointer; }
+    button.mic.listening { background: #16a34a; animation: pulse 1s infinite; }
+    button.send { background: #1e3a8a; color: #fff; border: none; padding: 0 16px; height: 42px; border-radius: 20px; font-weight: bold; cursor: pointer; }
+    @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.12); } 100% { transform: scale(1); } }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="header">
+      <div>
+        <h2>SpeakPro AI Voice 🌎</h2>
+        <small id="limitText">Free Messages Left: 10/10</small>
+      </div>
+      <button class="pro-btn" id="proBtn" onclick="upgradePro()">Pro ₹99 / $9.99</button>
+    </div>
+
+    <div class="toolbar">
+      <select id="langSelect" onchange="changeLanguage()">
+        <option value="English (India - Hinglish Help)|en-IN">🇮🇳 English (Hinglish Help)</option>
+        <option value="English (USA Accent)|en-US">🇺🇸 English (USA Pro)</option>
+        <option value="Spanish|es-ES">🇪🇸 Spanish (Español)</option>
+        <option value="French|fr-FR">🇫🇷 French (Français)</option>
+        <option value="German|de-DE">🇩🇪 German (Deutsch)</option>
+      </select>
+      <select id="topicSelect">
+        <option value="General Conversation">💬 Daily Talk</option>
+        <option value="Job Interview">💼 Job Interview</option>
+        <option value="Travel & Hotel">✈️ Travel & Hotel</option>
+      </select>
+    </div>
+
+    <div class="ad" id="adBox">📢 Ad Space (Removed in Pro Plan)</div>
+
+    <div class="chat" id="chatBox">
+      <div class="msg ai">
+        Welcome! Upar se koi bhi language chunein (English, Spanish, French, German) aur laal <b>Mic 🎙️</b> dabakar bolna shuru karein!
+        <br><button class="speak-btn" onclick="speakText('Welcome! Choose any language from the top menu, press the red mic button, and start speaking!')">🔊 Listen</button>
+      </div>
+    </div>
+
+    <div class="status-bar" id="micStatus">🎙️ Listening... Speak now...</div>
+    <div class="input-box">
+      <button class="mic" id="micBtn" onclick="toggleMic()">🎙️</button>
+      <input type="text" id="msgInput" placeholder="Speak or type here..." onkeypress="if(event.key==='Enter') sendMsg()" />
+      <button class="send" onclick="sendMsg()">Send</button>
+    </div>
+  </div>
+
+  <script>
+    let freeLeft = 10;
+    let isPro = false;
+    let currentLangName = "English (India - Hinglish Help)";
+    let currentLangCode = "en-IN";
+    let recognition = null;
+    let isListening = false;
+
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (SpeechRecognition) {
+      recognition = new SpeechRecognition();
+      recognition.lang = currentLangCode;
+      recognition.interimResults = false;
+
+      recognition.onstart = () => {
+        isListening = true;
+        document.getElementById('micBtn').classList.add('listening');
+        document.getElementById('micStatus').style.display = 'block';
+      };
+
+      recognition.onresult = (event) => {
+        const spokenText = event.results[0][0].transcript;
+        document.getElementById('msgInput').value = spokenText;
+        sendMsg();
+      };
+
+      recognition.onerror = (e) => alert('Mic Error: ' + e.error);
+      recognition.onend = () => {
+        isListening = false;
+        document.getElementById('micBtn').classList.remove('listening');
+        document.getElementById('micStatus').style.display = 'none';
+      };
+    }
+
+    function changeLanguage() {
+      const val = document.getElementById('langSelect').value.split('|');
+      currentLangName = val[0];
+      currentLangCode = val[1];
+      if (recognition) recognition.lang = currentLangCode;
+      addBubble(`Language switched to: ${currentLangName}. Press Mic 🎙️ and practice!`, 'ai');
+    }
+
+    function toggleMic() {
+      if (!recognition) { alert('Please use Google Chrome for Voice Mic.'); return; }
+      window.speechSynthesis.cancel();
+      isListening ? recognition.stop() : recognition.start();
+    }
+
+    function speakText(text) {
+      if (!('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      const cleanText = text.replace(/[*#_`]/g, '');
+      const utterance = new SpeechSynthesisUtterance(cleanText);
+      utterance.lang = currentLangCode;
+      utterance.rate = 0.95;
+      window.speechSynthesis.speak(utterance);
+    }
+
+    function upgradePro() {
+      isPro = true;
+      document.getElementById('limitText').innerText = '👑 PRO UNLIMITED MEMBER';
+      document.getElementById('adBox').style.display = 'none';
+      document.getElementById('proBtn').style.display = 'none';
+      alert('Pro Plan Activated! All Languages + Unlimited Voice Practice Unlocked.');
+    }
+
+    async function sendMsg() {
+      const input = document.getElementById('msgInput');
+      const text = input.value.trim();
+      if (!text) return;
+      if (!isPro && freeLeft <= 0) { alert('Free limit reached! Upgrade to Pro.'); return; }
+      
+      const topic = document.getElementById('topicSelect').value;
+      addBubble(text, 'user');
+      input.value = '';
+      addBubble('⏳ AI Teacher is thinking... (First message may take 30s if server was sleeping)', 'ai');
+      const loadingBubble = document.getElementById('chatBox').lastChild;
+
+      try {
+        const res = await fetch('https://onrender.com', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            user_id: 'global_user',
+            message: `[Scenario: ${topic}] ${text}`,
+            target_language: currentLangName,
+            is_pro: isPro
+          })
+        });
+        const data = await res.json();
+        loadingBubble.remove();
+        const reply = data.reply || JSON.stringify(data);
+        addBubble(reply, 'ai');
+        speakText(reply);
+        if (!isPro) {
+          freeLeft--;
+          document.getElementById('limitText').innerText = 'Free Messages Left: ' + freeLeft + '/10';
+        }
+      } catch (e) {
+        loadingBubble.remove();
+        addBubble('⚠️ Server waking up or busy. Please tap Send once more!', 'ai');
+      }
+    }
+
+    function addBubble(text, sender) {
+      const box = document.getElementById('chatBox');
+      const div = document.createElement('div');
+      div.className = 'msg ' + sender;
+      div.innerText = text;
+      if (sender === 'ai' && !text.startsWith('⏳')) {
+        const btn = document.createElement('button');
+        btn.className = 'speak-btn';
+        btn.innerText = '🔊 Listen Again';
+        btn.onclick = () => speakText(text);
+        div.appendChild(document.createElement('br'));
+        div.appendChild(btn);
+      }
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    }
+  </script>
+</body>
+</html>
+
