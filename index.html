@@ -79,9 +79,6 @@
     let recognition = null;
     let isListening = false;
 
-    // Wake up Render server immediately when page loads
-    fetch('https://onrender.com').catch(() => {});
-
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (SpeechRecognition) {
       recognition = new SpeechRecognition();
@@ -95,7 +92,7 @@
       };
 
       recognition.onresult = (event) => {
-        const spokenText = event.results[0][0].transcript;
+        const spokenText = event.results.transcript;
         document.getElementById('msgInput').value = spokenText;
         sendMsg();
       };
@@ -110,8 +107,8 @@
 
     function changeLanguage() {
       const val = document.getElementById('langSelect').value.split('|');
-      currentLangName = val[0];
-      currentLangCode = val[1];
+      currentLangName = val;
+      currentLangCode = val;
       if (recognition) recognition.lang = currentLangCode;
       addBubble(`Language switched to: ${currentLangName}. Press Mic 🎙️ and practice!`, 'ai');
     }
@@ -140,23 +137,6 @@
       alert('Pro Plan Activated! All Languages + Unlimited Voice Practice Unlocked.');
     }
 
-    async function callWithRetry(payload, retries = 3) {
-      for (let i = 0; i < retries; i++) {
-        try {
-          const res = await fetch(API_URL, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload)
-          });
-          if (res.ok) return await res.json();
-        } catch (err) {
-          if (i === retries - 1) throw err;
-        }
-        await new Promise(r => setTimeout(r, 15000));
-      }
-      throw new Error('Server timeout');
-    }
-
     async function sendMsg() {
       const input = document.getElementById('msgInput');
       const text = input.value.trim();
@@ -166,16 +146,21 @@
       const topic = document.getElementById('topicSelect').value;
       addBubble(text, 'user');
       input.value = '';
-      addBubble('⏳ AI Teacher is thinking... (First message may take 40-50s while free server wakes up)', 'ai');
+      addBubble('⏳ AI Teacher is thinking...', 'ai');
       const loadingBubble = document.getElementById('chatBox').lastChild;
 
       try {
-        const data = await callWithRetry({
-          user_id: 'global_user',
-          message: `[Scenario: ${topic}] ${text}`,
-          target_language: currentLangName,
-          is_pro: isPro
+        const res = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            user_id: 'global_user',
+            message: `[Scenario: ${topic}] ${text}`,
+            target_language: currentLangName,
+            is_pro: isPro
+          })
         });
+        const data = await res.json();
         loadingBubble.remove();
         const reply = data.reply || JSON.stringify(data);
         addBubble(reply, 'ai');
@@ -186,7 +171,7 @@
         }
       } catch (e) {
         loadingBubble.remove();
-        addBubble('⚠️ Server was sleeping. Please tap Send once more—it is awake now!', 'ai');
+        addBubble('⚠️ Error details: ' + e.message, 'ai');
       }
     }
 
@@ -209,6 +194,7 @@
   </script>
 </body>
 </html>
+
 
 
 
