@@ -13,7 +13,7 @@ app = FastAPI()
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
-    allow_credentials=True,
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -47,7 +47,7 @@ async def chat_endpoint(req: ChatRequest):
             f"\nUser said: {req.message}"
         )
 
-    models = ["gemini-3.5-flash-lite", "gemini-3.8-flash"]
+    models = ["gemini-2.5-flash", "gemini-2.5-flash-lite"]
     last_err = ""
     for m in models:
         try:
@@ -56,5 +56,6 @@ async def chat_endpoint(req: ChatRequest):
         except Exception as e:
             last_err = str(e)
             continue
-    return {"reply": f"Server busy, please try again in 5 seconds. ({last_err})"}
+    return {"reply": f"AI Error: {last_err}"}
+
 
