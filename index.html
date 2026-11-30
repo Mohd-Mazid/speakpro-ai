@@ -92,7 +92,7 @@
       };
 
       recognition.onresult = (event) => {
-        const spokenText = event.results.transcript;
+        const spokenText = event.results[0][0].transcript;
         document.getElementById('msgInput').value = spokenText;
         sendMsg();
       };
@@ -107,8 +107,8 @@
 
     function changeLanguage() {
       const val = document.getElementById('langSelect').value.split('|');
-      currentLangName = val;
-      currentLangCode = val;
+      currentLangName = val[0];
+      currentLangCode = val[1];
       if (recognition) recognition.lang = currentLangCode;
       addBubble(`Language switched to: ${currentLangName}. Press Mic 🎙️ and practice!`, 'ai');
     }
@@ -171,7 +171,7 @@
         }
       } catch (e) {
         loadingBubble.remove();
-        addBubble('⚠️ Error details: ' + e.message, 'ai');
+        addBubble('⚠️ Error: ' + e.message, 'ai');
       }
     }
 
@@ -194,6 +194,7 @@
   </script>
 </body>
 </html>
+
 
 
 
