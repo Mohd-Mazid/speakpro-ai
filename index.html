@@ -71,7 +71,6 @@
   </div>
 
   <script>
-    const API_URL = 'https://speakpro-ai.' + '://onrender.com';
     let freeLeft = 10;
     let isPro = false;
     let currentLangName = "English (India - Hinglish Help)";
@@ -150,7 +149,7 @@
       const loadingBubble = document.getElementById('chatBox').lastChild;
 
       try {
-        const res = await fetch(API_URL, {
+        const res = await fetch('/chat', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -194,6 +193,7 @@
   </script>
 </body>
 </html>
+
 
 
 
