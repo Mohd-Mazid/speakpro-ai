@@ -1,5 +1,6 @@
 import os
 from fastapi import FastAPI
+from fastapi.responses import HTMLResponse
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from google import genai
@@ -14,10 +15,15 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-@app.get("/")
+@app.get("/", response_class=HTMLResponse)
 def home():
-    has_key = bool(os.getenv("GEMINI_API_KEY"))
-    return {"status": "Live", "api_key_loaded": has_key}
+    if os.path.exists("index.html"):
+        with open("index.html", "r", encoding="utf-8") as f:
+            html = f.read()
+        html = html.replace("https://onrender.com", "/chat")
+        html = html.replace("'https://speakpro-ai.' + '://onrender.com'", "'/chat'")
+        return html
+    return "<h1>SpeakPro AI Server is Live!</h1>"
 
 class ChatRequest(BaseModel):
     user_id: str = "guest"
@@ -29,7 +35,7 @@ class ChatRequest(BaseModel):
 async def chat_endpoint(req: ChatRequest):
     api_key = os.getenv("GEMINI_API_KEY")
     if not api_key:
-        return {"reply": "⚠️ Render mein GEMINI_API_KEY missing hai! Render Environment Variables check karein."}
+        return {"reply": "⚠️ Render mein GEMINI_API_KEY missing hai!"}
 
     try:
         client = genai.Client(api_key=api_key)
@@ -50,6 +56,7 @@ async def chat_endpoint(req: ChatRequest):
                 f"\nUser said: {req.message}"
             )
 
+        last_err = ""
         for model_name in ["gemini-2.5-flash", "gemini-2.5-flash-lite"]:
             try:
                 response = client.models.generate_content(model=model_name, contents=prompt)
@@ -60,6 +67,7 @@ async def chat_endpoint(req: ChatRequest):
         return {"reply": f"AI Model Error: {last_err}"}
     except Exception as e:
         return {"reply": f"Server Error: {str(e)}"}
+
 
 
 
