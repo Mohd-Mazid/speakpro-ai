@@ -57,7 +57,7 @@ async def chat_endpoint(req: ChatRequest):
             )
 
         last_err = ""
-        for model_name in ["gemini-2.5-flash", "gemini-2.5-flash-lite"]:
+        for model_name in ["gemini-3.5-flash-lite", "gemini-3.8-flash"]:
             try:
                 response = client.models.generate_content(model=model_name, contents=prompt)
                 return {"reply": response.text}
@@ -67,6 +67,7 @@ async def chat_endpoint(req: ChatRequest):
         return {"reply": f"AI Model Error: {last_err}"}
     except Exception as e:
         return {"reply": f"Server Error: {str(e)}"}
+
 
 
 
