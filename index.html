@@ -71,7 +71,7 @@
   </div>
 
   <script>
-    const API_URL = 'https://onrender.com';
+    const API_URL = 'https://speakpro-ai.' + '://onrender.com';
     let freeLeft = 10;
     let isPro = false;
     let currentLangName = "English (India - Hinglish Help)";
@@ -92,7 +92,7 @@
       };
 
       recognition.onresult = (event) => {
-        const spokenText = event.results[0][0].transcript;
+        const spokenText = event.results.transcript;
         document.getElementById('msgInput').value = spokenText;
         sendMsg();
       };
@@ -107,8 +107,8 @@
 
     function changeLanguage() {
       const val = document.getElementById('langSelect').value.split('|');
-      currentLangName = val[0];
-      currentLangCode = val[1];
+      currentLangName = val;
+      currentLangCode = val;
       if (recognition) recognition.lang = currentLangCode;
       addBubble(`Language switched to: ${currentLangName}. Press Mic 🎙️ and practice!`, 'ai');
     }
@@ -194,6 +194,7 @@
   </script>
 </body>
 </html>
+
 
 
 
