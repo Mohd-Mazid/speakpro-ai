@@ -1,4 +1,5 @@
 import os
+from typing import Any
 from fastapi import FastAPI
 from fastapi.responses import HTMLResponse
 from fastapi.middleware.cors import CORSMiddleware
@@ -28,7 +29,7 @@ def home():
 class ChatRequest(BaseModel):
     user_id: str = "guest"
     message: str
-    target_language: str = "English (India - Hinglish Help)"
+    target_language: Any = "English (India - Hinglish Help)"
     is_pro: bool = False
 
 @app.post("/chat")
@@ -37,9 +38,11 @@ async def chat_endpoint(req: ChatRequest):
     if not api_key:
         return {"reply": "⚠️ Render mein GEMINI_API_KEY missing hai!"}
 
+    lang = req.target_language[0] if isinstance(req.target_language, list) else str(req.target_language)
+
     try:
         client = genai.Client(api_key=api_key)
-        if "Hinglish" in req.target_language:
+        if "Hinglish" in lang:
             prompt = (
                 "You are 'SpeakPro AI Teacher', a friendly spoken English tutor for Indian learners. "
                 "1. Gently correct any grammar mistakes in the user's message. "
@@ -49,10 +52,10 @@ async def chat_endpoint(req: ChatRequest):
             )
         else:
             prompt = (
-                f"You are 'SpeakPro Global AI Tutor', an expert language coach teaching {req.target_language}. "
-                f"1. Gently correct any grammar mistakes in the user's {req.target_language} sentence. "
+                f"You are 'SpeakPro Global AI Tutor', an expert language coach teaching {lang}. "
+                f"1. Gently correct any grammar mistakes in the user's {lang} sentence. "
                 "2. Explain the correction clearly in simple English. "
-                f"3. Reply naturally in {req.target_language} and ask a short follow-up question. "
+                f"3. Reply naturally in {lang} and ask a short follow-up question. "
                 f"\nUser said: {req.message}"
             )
 
@@ -67,6 +70,7 @@ async def chat_endpoint(req: ChatRequest):
         return {"reply": f"AI Model Error: {last_err}"}
     except Exception as e:
         return {"reply": f"Server Error: {str(e)}"}
+
 
 
 
