@@ -22,7 +22,7 @@ def home():
         with open("index.html", "r", encoding="utf-8") as f:
             html = f.read()
         html = html.replace("https://onrender.com", "/chat")
-        html = html.replace("'https://speakpro-ai.' + '://onrender.com'", "'/chat'")
+        html = html.replace("'https://speakpro-ai.' + 'https://onrender.com'", "'/chat'")
         return html
     return "<h1>SpeakPro AI Server is Live!</h1>"
 
@@ -32,6 +32,7 @@ class ChatRequest(BaseModel):
     target_language: Any = "English (India - Hinglish Help)"
     is_pro: bool = False
 
+@app.post("/")
 @app.post("/chat")
 async def chat_endpoint(req: ChatRequest):
     api_key = os.getenv("GEMINI_API_KEY")
@@ -70,6 +71,7 @@ async def chat_endpoint(req: ChatRequest):
         return {"reply": f"AI Model Error: {last_err}"}
     except Exception as e:
         return {"reply": f"Server Error: {str(e)}"}
+
 
 
 
