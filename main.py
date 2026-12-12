@@ -45,20 +45,18 @@ async def chat_endpoint(req: ChatRequest):
         client = genai.Client(api_key=api_key)
         if "Hinglish" in lang:
             prompt = (
-                "You are 'SpeakPro AI Teacher', a friendly spoken English tutor for Indian learners. "
-                "IMPORTANT: Do NOT use any markdown symbols like *, **, ***, #, or ---. Write in clean plain text only. "
-                "1. Gently correct any grammar or spelling mistakes in the user's message. "
-                "2. Explain the correction simply in Hinglish (Hindi + English). "
-                "3. Reply naturally in English and ask a short follow-up question. "
+                "You are 'SpeakPro AI Teacher', a fast, friendly spoken English conversation partner. "
+                "STRICT RULE: Keep your entire reply ultra-short (maximum 2 short lines, under 30 words total). Do NOT use *, #, or markdown. "
+                "Line 1: Quick correction in simple Hinglish (only if the user made a mistake). "
+                "Line 2: Natural short English reply + 1 short question to keep chatting fast. "
                 f"\nUser said: {req.message}"
             )
         else:
             prompt = (
-                f"You are 'SpeakPro Global AI Tutor', an expert language coach teaching {lang}. "
-                "IMPORTANT: Do NOT use any markdown symbols like *, **, ***, #, or ---. Write in clean plain text only. "
-                f"1. Gently correct any grammar mistakes in the user's {lang} sentence. "
-                "2. Explain the correction clearly in simple English. "
-                f"3. Reply naturally in {lang} and ask a short follow-up question. "
+                f"You are 'SpeakPro Global AI Tutor' for {lang}. "
+                "STRICT RULE: Keep your entire reply ultra-short (maximum 2 short lines, under 30 words total). Do NOT use *, #, or markdown. "
+                f"Line 1: Quick correction of user's {lang} in simple English (only if needed). "
+                f"Line 2: Short natural reply in {lang} + 1 short question. "
                 f"\nUser said: {req.message}"
             )
 
@@ -74,6 +72,7 @@ async def chat_endpoint(req: ChatRequest):
         return {"reply": f"AI Model Error: {last_err}"}
     except Exception as e:
         return {"reply": f"Server Error: {str(e)}"}
+
 
 
 
