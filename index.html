@@ -75,13 +75,12 @@
       <button class="send" onclick="sendMsg()">Send</button>
     </div>
 
-    <!-- Real Razorpay Payment Popup -->
     <div class="modal" id="payModal">
       <div class="modal-box">
         <h3 style="margin-top:0; color:#1e3a8a;">👑 Upgrade to SpeakPro Unlimited</h3>
         <p style="font-size:14px; color:#475569;">Unlimited AI Voice Practice • All 4 Languages • No Ads</p>
-        <a href="https://rzp.io/rzp/GXWpiks" target="_blank" class="pay-btn india-pay">🇮🇳 Pay ₹99/month (UPI / Card)</a>
-        <a href="https://rzp.io/rzp/GXWpiks" target="_blank" class="pay-btn usa-pay">🌎 Pay $9.99 / ₹99 (International Card)</a>
+        <a href="https://rzp.io" target="_blank" class="pay-btn india-pay">🇮🇳 Pay ₹99/month (UPI / Card)</a>
+        <a href="https://rzp.io" target="_blank" class="pay-btn usa-pay">🌎 Pay $9.99 / ₹99 (International Card)</a>
         <p style="font-size:12px; color:#64748b; margin:6px 0;">After payment, enter VIP Code shown on receipt:</p>
         <input type="text" id="proCode" placeholder="Enter VIP Code (e.g. PRO99)" style="width:90%; text-align:center;" />
         <br><button class="unlock-btn" onclick="verifyCode()">Unlock with Code</button>
@@ -111,7 +110,8 @@
       };
 
       recognition.onresult = (event) => {
-        const spokenText = event.results[0][0].transcript;
+        const firstResult = event.results.item(0);
+        const spokenText = firstResult.item(0).transcript;
         document.getElementById('msgInput').value = spokenText;
         sendMsg();
       };
@@ -125,9 +125,9 @@
     }
 
     function changeLanguage() {
-      const val = document.getElementById('langSelect').value.split('|');
-      currentLangName = val[0];
-      currentLangCode = val[1];
+      const parts = document.getElementById('langSelect').value.split('|');
+      currentLangName = parts.at(0);
+      currentLangCode = parts.at(1);
       if (recognition) recognition.lang = currentLangCode;
       addBubble(`Language switched to: ${currentLangName}. Press Mic 🎙️ and practice!`, 'ai');
     }
@@ -180,6 +180,7 @@
       try {
         const res = await fetch('/chat', {
           method: 'POST',
+
 
 
 
