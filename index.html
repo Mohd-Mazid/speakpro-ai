@@ -110,8 +110,7 @@
       };
 
       recognition.onresult = (event) => {
-        const firstResult = event.results.item(0);
-        const spokenText = firstResult.item(0).transcript;
+        const spokenText = event.results[0][0].transcript;
         document.getElementById('msgInput').value = spokenText;
         sendMsg();
       };
@@ -126,8 +125,8 @@
 
     function changeLanguage() {
       const parts = document.getElementById('langSelect').value.split('|');
-      currentLangName = parts.at(0);
-      currentLangCode = parts.at(1);
+      currentLangName = parts[0];
+      currentLangCode = parts[1];
       if (recognition) recognition.lang = currentLangCode;
       addBubble(`Language switched to: ${currentLangName}. Press Mic 🎙️ and practice!`, 'ai');
     }
@@ -180,6 +179,8 @@
       try {
         const res = await fetch('/chat', {
           method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+
 
 
 
