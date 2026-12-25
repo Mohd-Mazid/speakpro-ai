@@ -1,4 +1,5 @@
 import os
+import asyncio
 from typing import Any
 from fastapi import FastAPI
 from fastapi.responses import HTMLResponse
@@ -15,6 +16,10 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+@app.get("/ping")
+def ping():
+    return {"status": "alive"}
 
 @app.get("/", response_class=HTMLResponse)
 def home():
@@ -38,7 +43,7 @@ class ChatRequest(BaseModel):
 async def chat_endpoint(req: ChatRequest):
     api_key = os.getenv("GEMINI_API_KEY")
     if not api_key:
-        return {"reply": "Render mein GEMINI_API_KEY missing hai!"}
+        return {"reply": "Server configuration pending. Please try shortly."}
 
     lang = req.target_language[0] if isinstance(req.target_language, list) else str(req.target_language)
 
@@ -61,18 +66,20 @@ async def chat_endpoint(req: ChatRequest):
                 f"\nUser said: {req.message}"
             )
 
-        last_err = ""
-        for model_name in ["gemini-3.5-flash-lite", "gemini-3.8-flash"]:
-            try:
-                response = client.models.generate_content(model=model_name, contents=prompt)
-                clean_reply = response.text.replace("*", "").replace("#", "").strip()
-                return {"reply": clean_reply}
-            except Exception as inner_e:
-                last_err = str(inner_e)
-                continue
-        return {"reply": f"AI Model Error: {last_err}"}
-    except Exception as e:
-        return {"reply": f"Server Error: {str(e)}"}
+        models = ["gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-2.5-flash", "gemini-2.0-flash"]
+        for model_name in models:
+            for _ in range(2):
+                try:
+                    response = client.models.generate_content(model=model_name, contents=prompt)
+                    clean_reply = response.text.replace("*", "").replace("#", "").strip()
+                    return {"reply": clean_reply}
+                except Exception:
+                    await asyncio.sleep(1)
+                    continue
+        return {"reply": "Teacher is wrapping up another note. Please tap Send once more!"}
+    except Exception:
+        return {"reply": "Connection blip! Please tap Send once more."}
+
 
 
 
