@@ -24,7 +24,7 @@
     button.mic { background: #ef4444; color: #fff; border: none; width: 42px; height: 42px; border-radius: 50%; font-size: 18px; cursor: pointer; }
     button.mic.listening { background: #16a34a; }
     button.send { background: #1e3a8a; color: #fff; border: none; padding: 0 16px; height: 42px; border-radius: 20px; font-weight: bold; cursor: pointer; }
-    .modal { display: none; position: absolute; inset: 0; background: rgba(15,23,42,0.75); justify-content: center; align-items: center; z-index: 100; padding: 20px; }
+    .modal { display: none; position: absolute; inset: 0; background: rgba(15,23,42,0.88); justify-content: center; align-items: center; z-index: 100; padding: 20px; }
     .modal-box { background: #fff; padding: 22px; border-radius: 14px; width: 100%; max-width: 340px; text-align: center; }
     .pay-btn { display: block; width: 100%; padding: 12px; margin: 10px 0; border-radius: 8px; font-weight: bold; text-decoration: none; color: #fff; background: #16a34a; box-sizing: border-box; }
     .unlock-btn { background: #f1f5f9; border: 1px solid #cbd5e1; padding: 8px 14px; border-radius: 6px; cursor: pointer; margin-top: 8px; }
@@ -33,7 +33,7 @@
 <body>
   <div class="app">
     <div class="header">
-      <div><h2>SpeakPro AI Voice 🌎</h2><small id="limitText">Free Messages Left: 10/10</small></div>
+      <div><h2>SpeakPro AI Voice 🌎</h2><small id="limitText">Free Trial: 3/3 Left</small></div>
       <button class="pro-btn" id="proBtn" onclick="openPay()">Pro ₹99 / $9.99</button>
     </div>
     <div class="toolbar">
@@ -50,7 +50,7 @@
         <option value="Travel & Hotel">✈️ Travel & Hotel</option>
       </select>
     </div>
-    <div class="ad" id="adBox">📢 Ad Space (Removed in Pro Plan)</div>
+    <div class="ad" id="adBox">📢 Free Trial (3 Messages) — Upgrade for Unlimited</div>
     <div class="chat" id="chatBox">
       <div class="msg ai">Welcome! Upar se koi bhi language chunein aur laal Mic 🎙️ dabakar bolna shuru karein!<br><button class="speak-btn" onclick="speak('Welcome! Choose any language and press the red mic button!')">🔊 Listen</button></div>
     </div>
@@ -62,8 +62,8 @@
     </div>
     <div class="modal" id="payModal">
       <div class="modal-box">
-        <h3 style="margin-top:0; color:#1e3a8a;">👑 SpeakPro Unlimited</h3>
-        <p style="font-size:14px;">Unlimited AI Voice Practice • All 4 Languages</p>
+        <h3 style="margin-top:0; color:#1e3a8a;">👑 Unlock Unlimited Practice</h3>
+        <p style="font-size:14px;">24/7 AI Voice Teacher • Grammar Correction • All 4 Languages</p>
         <a href="https://rzp.io" target="_blank" class="pay-btn">🇮🇳 Pay ₹99/month (UPI / Card)</a>
         <a href="https://rzp.io" target="_blank" class="pay-btn" style="background:#2563eb;">🌎 Pay International Card</a>
         <input type="text" id="proCode" placeholder="Enter VIP Code (PRO99)" style="width:85%; text-align:center;" />
@@ -73,7 +73,23 @@
     </div>
   </div>
   <script>
-    let freeLeft = 10, isPro = false, langName = "English (India - Hinglish Help)", langCode = "en-IN", rec = null, listening = false;
+    let savedLeft = localStorage.getItem('sp_free_left');
+    let freeLeft = savedLeft !== null ? parseInt(savedLeft) : 3;
+    let isPro = localStorage.getItem('sp_is_pro') === 'true';
+    let langName = "English (India - Hinglish Help)", langCode = "en-IN", rec = null, listening = false;
+
+    function updateUI() {
+      if (isPro) {
+        document.getElementById('limitText').innerText = '👑 PRO UNLIMITED';
+        document.getElementById('adBox').style.display = 'none';
+        document.getElementById('proBtn').style.display = 'none';
+      } else {
+        document.getElementById('limitText').innerText = 'Free Trial: ' + freeLeft + '/3 Left';
+        if (freeLeft <= 0) openPay();
+      }
+    }
+    updateUI();
+
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (SR) {
       rec = new SR();
@@ -84,15 +100,19 @@
       rec.onend = () => { listening = false; document.getElementById('micBtn').classList.remove('listening'); document.getElementById('micStatus').style.display = 'none'; };
     }
     function changeLang() { const p = document.getElementById('langSelect').value.split('|'); langName = p.at(0); langCode = p.at(1); if (rec) rec.lang = langCode; addMsg('Switched to ' + langName, 'ai'); }
-    function toggleMic() { if (!rec) return alert('Use Chrome for Voice Mic'); window.speechSynthesis.cancel(); listening ? rec.stop() : rec.start(); }
+    function toggleMic() { if (!isPro && freeLeft <= 0) return openPay(); if (!rec) return alert('Use Chrome for Voice Mic'); window.speechSynthesis.cancel(); listening ? rec.stop() : rec.start(); }
     function speak(t) { if (!('speechSynthesis' in window)) return; window.speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t.replace(/[*#_`]/g, '')); u.lang = langCode; window.speechSynthesis.speak(u); }
     function openPay() { document.getElementById('payModal').style.display = 'flex'; }
-    function closePay() { document.getElementById('payModal').style.display = 'none'; }
-    function unlock() { if (document.getElementById('proCode').value.trim().toUpperCase() === 'PRO99') { isPro = true; document.getElementById('limitText').innerText = '👑 PRO UNLIMITED'; document.getElementById('adBox').style.display = 'none'; document.getElementById('proBtn').style.display = 'none'; closePay(); alert('Pro Unlocked!'); } else alert('Invalid Code'); }
+    function closePay() { if (!isPro && freeLeft <= 0) return alert('Please upgrade to continue practicing!'); document.getElementById('payModal').style.display = 'none'; }
+    function unlock() {
+      if (document.getElementById('proCode').value.trim().toUpperCase() === 'PRO99') {
+        isPro = true; localStorage.setItem('sp_is_pro', 'true'); updateUI(); document.getElementById('payModal').style.display = 'none'; alert('Pro Unlocked!');
+      } else alert('Invalid Code');
+    }
     async function sendMsg() {
+      if (!isPro && freeLeft <= 0) return openPay();
       const inp = document.getElementById('msgInput'), text = inp.value.trim();
       if (!text) return;
-      if (!isPro && freeLeft <= 0) return openPay();
       addMsg(text, 'user'); inp.value = ''; addMsg('⏳ Thinking...', 'ai');
       const load = document.getElementById('chatBox').lastChild;
       try {
@@ -100,7 +120,7 @@
         const data = await res.json(); load.remove();
         const reply = data.reply || 'No reply';
         addMsg(reply, 'ai'); speak(reply);
-        if (!isPro) { freeLeft--; document.getElementById('limitText').innerText = 'Free Messages Left: ' + freeLeft + '/10'; }
+        if (!isPro) { freeLeft--; localStorage.setItem('sp_free_left', freeLeft); updateUI(); }
       } catch (e) { load.remove(); addMsg('⏳ Server waking up, tap Send again!', 'ai'); }
     }
     function addMsg(text, sender) {
@@ -112,6 +132,7 @@
   </script>
 </body>
 </html>
+
 
 
 
