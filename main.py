@@ -29,6 +29,8 @@ def home():
         real_pay_link = "/".join(["https:/", "rzp.io", "rzp", "GXWpiks"])
         html = html.replace('href="https://rzp.io"', f'href="{real_pay_link}"')
         html = html.replace("https://onrender.com", "/chat")
+        if "</html>" not in html:
+            html += '\n      if (sender === "ai" && !text.startsWith("⏳")) { const b = document.createElement("button"); b.className = "speak-btn"; b.innerText = "🔊 Listen Again"; b.onclick = () => speak(text); d.appendChild(document.createElement("br")); d.appendChild(b); }\n      box.appendChild(d); box.scrollTop = box.scrollHeight;\n    }\n  </script>\n</body>\n</html>'
         return html
     return "<h1>SpeakPro AI Server is Live!</h1>"
 
@@ -38,9 +40,7 @@ class VerifyRequest(BaseModel):
 @app.post("/verify-vip")
 def verify_vip(req: VerifyRequest):
     secret_code = os.getenv("VIP_CODE", "SPX8921").strip().upper()
-    if req.code.strip().upper() == secret_code:
-        return {"valid": True}
-    return {"valid": False}
+    return {"valid": req.code.strip().upper() == secret_code}
 
 class ChatRequest(BaseModel):
     user_id: str = "guest"
@@ -54,9 +54,7 @@ async def chat_endpoint(req: ChatRequest):
     api_key = os.getenv("GEMINI_API_KEY")
     if not api_key:
         return {"reply": "Server configuration pending. Please try shortly."}
-
     lang = req.target_language[0] if isinstance(req.target_language, list) else str(req.target_language)
-
     try:
         client = genai.Client(api_key=api_key)
         if "Hinglish" in lang:
@@ -75,20 +73,19 @@ async def chat_endpoint(req: ChatRequest):
                 f"Line 2: Short natural reply in {lang} + 1 short question. "
                 f"\nUser said: {req.message}"
             )
-
         models = ["gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-2.5-flash", "gemini-2.0-flash"]
         for model_name in models:
             for _ in range(2):
                 try:
                     response = client.models.generate_content(model=model_name, contents=prompt)
-                    clean_reply = response.text.replace("*", "").replace("#", "").strip()
-                    return {"reply": clean_reply}
+                    return {"reply": response.text.replace("*", "").replace("#", "").strip()}
                 except Exception:
                     await asyncio.sleep(1)
                     continue
         return {"reply": "Teacher is wrapping up another note. Please tap Send once more!"}
     except Exception:
         return {"reply": "Connection blip! Please tap Send once more."}
+
 
 
 
