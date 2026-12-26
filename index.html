@@ -24,10 +24,10 @@
     button.mic { background: #ef4444; color: #fff; border: none; width: 42px; height: 42px; border-radius: 50%; font-size: 18px; cursor: pointer; }
     button.mic.listening { background: #16a34a; }
     button.send { background: #1e3a8a; color: #fff; border: none; padding: 0 16px; height: 42px; border-radius: 20px; font-weight: bold; cursor: pointer; }
-    .modal { display: none; position: absolute; inset: 0; background: rgba(15,23,42,0.88); justify-content: center; align-items: center; z-index: 100; padding: 20px; }
+    .modal { display: none; position: absolute; inset: 0; background: rgba(15,23,42,0.94); justify-content: center; align-items: center; z-index: 100; padding: 20px; }
     .modal-box { background: #fff; padding: 22px; border-radius: 14px; width: 100%; max-width: 340px; text-align: center; }
     .pay-btn { display: block; width: 100%; padding: 12px; margin: 10px 0; border-radius: 8px; font-weight: bold; text-decoration: none; color: #fff; background: #16a34a; box-sizing: border-box; }
-    .unlock-btn { background: #f1f5f9; border: 1px solid #cbd5e1; padding: 8px 14px; border-radius: 6px; cursor: pointer; margin-top: 8px; }
+    .unlock-btn { background: #f1f5f9; border: 1px solid #cbd5e1; padding: 8px 14px; border-radius: 6px; cursor: pointer; margin-top: 8px; font-weight: bold; }
   </style>
 </head>
 <body>
@@ -62,20 +62,20 @@
     </div>
     <div class="modal" id="payModal">
       <div class="modal-box">
-        <h3 style="margin-top:0; color:#1e3a8a;">👑 Unlock Unlimited Practice</h3>
-        <p style="font-size:14px;">24/7 AI Voice Teacher • Grammar Correction • All 4 Languages</p>
+        <h3 style="margin-top:0; color:#1e3a8a;">👑 Free Trial Completed</h3>
+        <p style="font-size:14px; color:#334155;">Pay ₹99 below. Your VIP Unlock Code is shown immediately after payment!</p>
         <a href="https://rzp.io" target="_blank" class="pay-btn">🇮🇳 Pay ₹99/month (UPI / Card)</a>
         <a href="https://rzp.io" target="_blank" class="pay-btn" style="background:#2563eb;">🌎 Pay International Card</a>
-        <input type="text" id="proCode" placeholder="Enter VIP Code (PRO99)" style="width:85%; text-align:center;" />
-        <br><button class="unlock-btn" onclick="unlock()">Unlock</button>
+        <input type="text" id="proCode" placeholder="Enter VIP Code from Receipt" style="width:85%; text-align:center;" />
+        <br><button class="unlock-btn" id="unlockBtn" onclick="unlock()">Unlock Unlimited</button>
         <button class="unlock-btn" onclick="closePay()" style="color:red;">Close</button>
       </div>
     </div>
   </div>
   <script>
-    let savedLeft = localStorage.getItem('sp_free_left');
+    let savedLeft = localStorage.getItem('sp_free_left_v3');
     let freeLeft = savedLeft !== null ? parseInt(savedLeft) : 3;
-    let isPro = localStorage.getItem('sp_is_pro') === 'true';
+    let isPro = localStorage.getItem('sp_vip_v3') === 'true';
     let langName = "English (India - Hinglish Help)", langCode = "en-IN", rec = null, listening = false;
 
     function updateUI() {
@@ -103,11 +103,25 @@
     function toggleMic() { if (!isPro && freeLeft <= 0) return openPay(); if (!rec) return alert('Use Chrome for Voice Mic'); window.speechSynthesis.cancel(); listening ? rec.stop() : rec.start(); }
     function speak(t) { if (!('speechSynthesis' in window)) return; window.speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t.replace(/[*#_`]/g, '')); u.lang = langCode; window.speechSynthesis.speak(u); }
     function openPay() { document.getElementById('payModal').style.display = 'flex'; }
-    function closePay() { if (!isPro && freeLeft <= 0) return alert('Please upgrade to continue practicing!'); document.getElementById('payModal').style.display = 'none'; }
-    function unlock() {
-      if (document.getElementById('proCode').value.trim().toUpperCase() === 'PRO99') {
-        isPro = true; localStorage.setItem('sp_is_pro', 'true'); updateUI(); document.getElementById('payModal').style.display = 'none'; alert('Pro Unlocked!');
-      } else alert('Invalid Code');
+    function closePay() { if (!isPro && freeLeft <= 0) return alert('Please complete ₹99 payment above to get your VIP Code!'); document.getElementById('payModal').style.display = 'none'; }
+    async function unlock() {
+      const code = document.getElementById('proCode').value.trim();
+      if (!code) return alert('Please enter your VIP Code from the payment receipt.');
+      const btn = document.getElementById('unlockBtn');
+      btn.innerText = 'Checking...';
+      try {
+        const res = await fetch('/verify-vip', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: code }) });
+        const data = await res.json();
+        btn.innerText = 'Unlock Unlimited';
+        if (data.valid) {
+          isPro = true; localStorage.setItem('sp_vip_v3', 'true'); updateUI(); document.getElementById('payModal').style.display = 'none'; alert('VIP Pro Unlimited Unlocked!');
+        } else {
+          alert('Invalid VIP Code! Please pay ₹99 above to receive your valid code.');
+        }
+      } catch (e) {
+        btn.innerText = 'Unlock Unlimited';
+        alert('Network error. Please try again.');
+      }
     }
     async function sendMsg() {
       if (!isPro && freeLeft <= 0) return openPay();
@@ -120,18 +134,12 @@
         const data = await res.json(); load.remove();
         const reply = data.reply || 'No reply';
         addMsg(reply, 'ai'); speak(reply);
-        if (!isPro) { freeLeft--; localStorage.setItem('sp_free_left', freeLeft); updateUI(); }
-      } catch (e) { load.remove(); addMsg('⏳ Server waking up, tap Send again!', 'ai'); }
+        if (!isPro) { freeLeft--; localStorage.setItem('sp_free_left_v3', freeLeft); updateUI(); }
+      } catch (e) { load.remove(); addMsg('⏳ Teacher is connecting, tap Send again!', 'ai'); }
     }
     function addMsg(text, sender) {
       const box = document.getElementById('chatBox'), d = document.createElement('div');
-      d.className = 'msg ' + sender; d.innerText = text;
-      if (sender === 'ai' && !text.startsWith('⏳')) { const b = document.createElement('button'); b.className = 'speak-btn'; b.innerText = '🔊 Listen Again'; b.onclick = () => speak(text); d.appendChild(document.createElement('br')); d.appendChild(b); }
-      box.appendChild(d); box.scrollTop = box.scrollHeight;
-    }
-  </script>
-</body>
-</html>
+
 
 
 
