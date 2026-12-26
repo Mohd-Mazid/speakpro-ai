@@ -77,23 +77,14 @@
     let freeLeft = savedLeft !== null ? parseInt(savedLeft) : 3;
     let isPro = localStorage.getItem('sp_vip_v3') === 'true';
     let langName = "English (India - Hinglish Help)", langCode = "en-IN", rec = null, listening = false;
-
     function updateUI() {
-      if (isPro) {
-        document.getElementById('limitText').innerText = '👑 PRO UNLIMITED';
-        document.getElementById('adBox').style.display = 'none';
-        document.getElementById('proBtn').style.display = 'none';
-      } else {
-        document.getElementById('limitText').innerText = 'Free Trial: ' + freeLeft + '/3 Left';
-        if (freeLeft <= 0) openPay();
-      }
+      if (isPro) { document.getElementById('limitText').innerText = '👑 PRO UNLIMITED'; document.getElementById('adBox').style.display = 'none'; document.getElementById('proBtn').style.display = 'none'; }
+      else { document.getElementById('limitText').innerText = 'Free Trial: ' + freeLeft + '/3 Left'; if (freeLeft <= 0) openPay(); }
     }
     updateUI();
-
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (SR) {
-      rec = new SR();
-      rec.lang = langCode;
+      rec = new SR(); rec.lang = langCode;
       rec.onstart = () => { listening = true; document.getElementById('micBtn').classList.add('listening'); document.getElementById('micStatus').style.display = 'block'; };
       rec.onresult = (e) => { document.getElementById('msgInput').value = e.results.item(0).item(0).transcript; sendMsg(); };
       rec.onerror = (e) => alert('Mic Error: ' + e.error);
@@ -103,25 +94,17 @@
     function toggleMic() { if (!isPro && freeLeft <= 0) return openPay(); if (!rec) return alert('Use Chrome for Voice Mic'); window.speechSynthesis.cancel(); listening ? rec.stop() : rec.start(); }
     function speak(t) { if (!('speechSynthesis' in window)) return; window.speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t.replace(/[*#_`]/g, '')); u.lang = langCode; window.speechSynthesis.speak(u); }
     function openPay() { document.getElementById('payModal').style.display = 'flex'; }
-    function closePay() { if (!isPro && freeLeft <= 0) return alert('Please complete ₹99 payment above to get your VIP Code!'); document.getElementById('payModal').style.display = 'none'; }
+    function closePay() { if (!isPro && freeLeft <= 0) return alert('Please pay ₹99 above to get your VIP Code!'); document.getElementById('payModal').style.display = 'none'; }
     async function unlock() {
       const code = document.getElementById('proCode').value.trim();
-      if (!code) return alert('Please enter your VIP Code from the payment receipt.');
-      const btn = document.getElementById('unlockBtn');
-      btn.innerText = 'Checking...';
+      if (!code) return alert('Enter VIP Code from receipt.');
+      const btn = document.getElementById('unlockBtn'); btn.innerText = 'Checking...';
       try {
         const res = await fetch('/verify-vip', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: code }) });
-        const data = await res.json();
-        btn.innerText = 'Unlock Unlimited';
-        if (data.valid) {
-          isPro = true; localStorage.setItem('sp_vip_v3', 'true'); updateUI(); document.getElementById('payModal').style.display = 'none'; alert('VIP Pro Unlimited Unlocked!');
-        } else {
-          alert('Invalid VIP Code! Please pay ₹99 above to receive your valid code.');
-        }
-      } catch (e) {
-        btn.innerText = 'Unlock Unlimited';
-        alert('Network error. Please try again.');
-      }
+        const data = await res.json(); btn.innerText = 'Unlock Unlimited';
+        if (data.valid) { isPro = true; localStorage.setItem('sp_vip_v3', 'true'); updateUI(); document.getElementById('payModal').style.display = 'none'; alert('VIP Pro Unlimited Unlocked!'); }
+        else alert('Invalid VIP Code! Pay ₹99 above to get your valid code.');
+      } catch (e) { btn.innerText = 'Unlock Unlimited'; alert('Network error. Try again.'); }
     }
     async function sendMsg() {
       if (!isPro && freeLeft <= 0) return openPay();
@@ -132,13 +115,13 @@
       try {
         const res = await fetch('/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ user_id: 'user', message: '[' + document.getElementById('topicSelect').value + '] ' + text, target_language: langName, is_pro: isPro }) });
         const data = await res.json(); load.remove();
-        const reply = data.reply || 'No reply';
-        addMsg(reply, 'ai'); speak(reply);
+        const reply = data.reply || 'No reply'; addMsg(reply, 'ai'); speak(reply);
         if (!isPro) { freeLeft--; localStorage.setItem('sp_free_left_v3', freeLeft); updateUI(); }
       } catch (e) { load.remove(); addMsg('⏳ Teacher is connecting, tap Send again!', 'ai'); }
     }
     function addMsg(text, sender) {
-      const box = document.getElementById('chatBox'), d = document.createElement('div');
+      const box = document.getElementById('chatBox'), d = document.createElement('div'); d.className = 'msg ' + sender; d.innerText = text;
+
 
 
 
