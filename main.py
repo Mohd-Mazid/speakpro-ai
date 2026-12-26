@@ -32,6 +32,16 @@ def home():
         return html
     return "<h1>SpeakPro AI Server is Live!</h1>"
 
+class VerifyRequest(BaseModel):
+    code: str
+
+@app.post("/verify-vip")
+def verify_vip(req: VerifyRequest):
+    secret_code = os.getenv("VIP_CODE", "SPX8921").strip().upper()
+    if req.code.strip().upper() == secret_code:
+        return {"valid": True}
+    return {"valid": False}
+
 class ChatRequest(BaseModel):
     user_id: str = "guest"
     message: str
@@ -79,6 +89,7 @@ async def chat_endpoint(req: ChatRequest):
         return {"reply": "Teacher is wrapping up another note. Please tap Send once more!"}
     except Exception:
         return {"reply": "Connection blip! Please tap Send once more."}
+
 
 
 
